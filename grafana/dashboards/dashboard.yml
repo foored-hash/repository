@@ -1,0 +1,16 @@
+﻿# ============================================================
+# Grafana Dashboard 提供商配置
+# ============================================================
+apiVersion: 1
+
+providers:
+  - name: "Monitoring Dashboards"
+    orgId: 1
+    folder: "监控面板"
+    folderUid: "monitoring"
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    editable: true
+    options:
+      path: /etc/grafana/provisioning/dashboards

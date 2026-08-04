@@ -1,0 +1,208 @@
+﻿# ============================================================
+# 告警规则 — Alert Rules
+# ============================================================
+
+groups:
+
+  # ─── 主机层面告警 ────────────────────────────────────────
+  - name: host_alerts
+    interval: 30s
+    rules:
+
+      - alert: HostHighCpuUsage
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 5m
+        labels:
+          severity: critical
+          category: host
+        annotations:
+          summary: "{{ $labels.instance }} CPU 使用率超过 80%"
+          description: "{{ $labels.instance }} 的 CPU 使用率当前为 {{ $value | humanizePercentage }}，已持续 5 分钟以上。"
+          runbook: "检查是否有异常进程消耗 CPU；尝试重启异常服务或扩容。"
+
+      - alert: HostHighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          category: host
+        annotations:
+          summary: "{{ $labels.instance }} 内存使用率超过 85%"
+          description: "{{ $labels.instance }} 的内存使用率当前为 {{ $value | humanizePercentage }}。"
+          runbook: "检查内存泄漏；考虑增加物理内存或优化应用内存使用。"
+
+      - alert: HostDiskSpaceLow
+        expr: (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"} * 100) < 15
+        for: 3m
+        labels:
+          severity: critical
+          category: host
+        annotations:
+          summary: "{{ $labels.instance }} 磁盘剩余空间不足 15%"
+          description: "{{ $labels.instance }} 根分区剩余 {{ $value | humanizePercentage }} 可用空间。"
+          runbook: "清理日志文件 (journalctl --vacuum-time=3d)；清理 Docker 无用镜像 (docker system prune -af)；扩容磁盘。"
+
+      - alert: HostDiskIOHigh
+        expr: rate(node_disk_io_time_seconds_total[5m]) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+          category: host
+        annotations:
+          summary: "{{ $labels.instance }} 磁盘 IO 负载过高"
+          description: "{{ $labels.instance }} 磁盘 IO 等待时间较高，可能存在 IO 瓶颈。"
+
+      - alert: HostLoadAverageHigh
+        expr: node_load15 > (count by(instance) (node_cpu_seconds_total{mode="idle"})) * 0.8
+        for: 10m
+        labels:
+          severity: warning
+          category: host
+        annotations:
+          summary: "{{ $labels.instance }} 系统负载过高"
+          description: "{{ $labels.instance }} 15分钟负载均值为 {{ $value }}，超过 CPU 核心数的 80%。"
+
+      - alert: HostNetworkReceiveErrors
+        expr: rate(node_network_receive_errors_total[5m]) > 0.01
+        for: 5m
+        labels:
+          severity: warning
+          category: host
+        annotations:
+          summary: "{{ $labels.instance }} 网络接收错误"
+          description: "{{ $labels.instance }} 网络接口 {{ $labels.device }} 存在接收错误。"
+
+  # ─── 容器层面告警 ────────────────────────────────────────
+  - name: container_alerts
+    interval: 30s
+    rules:
+
+      - alert: ContainerHighCpuUsage
+        expr: sum by(name) (rate(container_cpu_usage_seconds_total{container_label_monitoring_role!=""}[5m])) * 100 > 80
+        for: 5m
+        labels:
+          severity: critical
+          category: container
+        annotations:
+          summary: "容器 {{ $labels.name }} CPU 使用率超过 80%"
+          description: "容器 {{ $labels.name }} 的 CPU 使用率当前为 {{ $value | humanizePercentage }}。"
+          runbook: "检查容器内应用的资源使用情况；考虑限制容器 CPU 或扩容。"
+
+      - alert: ContainerHighMemoryUsage
+        expr: (container_memory_usage_bytes{container_label_monitoring_role!=""} / container_spec_memory_limit_bytes{container_label_monitoring_role!=""}) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          category: container
+        annotations:
+          summary: "容器 {{ $labels.name }} 内存使用率超过 85%"
+          description: "容器 {{ $labels.name }} 内存使用率当前为 {{ $value | humanizePercentage }}。"
+
+      - alert: ContainerRestartFrequent
+        expr: rate(container_last_seen{container_label_monitoring_role!=""}[15m]) > 3
+        for: 5m
+        labels:
+          severity: critical
+          category: container
+        annotations:
+          summary: "容器 {{ $labels.name }} 频繁重启"
+          description: "容器 {{ $labels.name }} 在 15 分钟内重启超过 3 次。"
+          runbook: "检查容器日志 (docker logs <container>)；确认 OOM 或配置错误。"
+
+  # ─── Prometheus 自身告警 ─────────────────────────────────
+  - name: prometheus_alerts
+    interval: 30s
+    rules:
+
+      - alert: PrometheusTargetMissing
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+          category: prometheus
+        annotations:
+          summary: "Prometheus 采集目标 {{ $labels.instance }} 不可达"
+          description: "Prometheus 无法采集 {{ $labels.job }} / {{ $labels.instance }} 的指标，已持续 1 分钟。"
+          runbook: "检查目标服务状态和网络连通性。"
+
+      - alert: PrometheusJobFlapping
+        expr: changes(up{job!="prometheus"}[15m]) > 3
+        for: 5m
+        labels:
+          severity: warning
+          category: prometheus
+        annotations:
+          summary: "采集目标 {{ $labels.instance }} 状态波动"
+          description: "目标 {{ $labels.instance }} 在 15 分钟内状态变化超过 3 次，可能存在不稳定。"
+
+      - alert: PrometheusNotificationQueueFull
+        expr: alertmanager_notifications_failed_total > 0
+        for: 5m
+        labels:
+          severity: warning
+          category: prometheus
+        annotations:
+          summary: "Alertmanager 通知发送失败"
+          description: "Alertmanager 通知已出现失败记录，请检查通知渠道配置。"
+
+  # ─── 服务可用性告警 ─────────────────────────────────────
+  - name: service_alerts
+    interval: 30s
+    rules:
+
+      - alert: ServiceDown
+        expr: up{job="prometheus"} == 0 or up{job="node"} == 0 or up{job="cadvisor"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          category: service
+        annotations:
+          summary: "核心监控服务 {{ $labels.job }} 不可用"
+          description: "服务 {{ $labels.job }} / {{ $labels.instance }} 已停止响应。"
+          runbook: "检查该 Docker 容器状态 (docker ps | grep <service>)；查看日志 (docker logs <container>)。"
+
+  # ─── 数据库层面告警 ─────────────────────────────────────
+  - name: database_alerts
+    interval: 30s
+    rules:
+
+      - alert: MySQLDown
+        expr: mysql_up == 0
+        for: 1m
+        labels:
+          severity: critical
+          category: database
+        annotations:
+          summary: "MySQL 实例 {{ $labels.instance }} 不可用"
+          description: "MySQL 实例无法连接。"
+
+      - alert: MySQLTooManyConnections
+        expr: max by(instance) (mysql_global_status_threads_connected) / mysql_global_variables_max_connections * 100 > 80
+        for: 5m
+        labels:
+          severity: warning
+          category: database
+        annotations:
+          summary: "MySQL {{ $labels.instance }} 连接数超过 80%"
+          description: "当前连接数占总连接数的 {{ $value | humanizePercentage }}。"
+
+      - alert: RedisDown
+        expr: redis_up == 0
+        for: 1m
+        labels:
+          severity: critical
+          category: database
+        annotations:
+          summary: "Redis 实例 {{ $labels.instance }} 不可用"
+          description: "Redis 实例无法连接。"
+
+      - alert: RedisMemoryHigh
+        expr: redis_memory_used_bytes / redis_memory_max_bytes * 100 > 80
+        for: 5m
+        labels:
+          severity: warning
+          category: database
+        annotations:
+          summary: "Redis {{ $labels.instance }} 内存使用超过 80%"
+          description: "Redis 已使用 {{ $value | humanizePercentage }} 的最大内存。"
+          runbook: "检查 Redis key 过期策略；考虑扩容或优化数据结构。"

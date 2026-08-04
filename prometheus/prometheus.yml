@@ -1,0 +1,70 @@
+# ============================================================
+# Prometheus 全局配置
+# ============================================================
+global:
+  scrape_interval:     15s
+  evaluation_interval: 15s
+  scrape_timeout:      10s
+  external_labels:
+    monitor: "prometheus-monitoring-platform"
+
+# ─── 告警规则文件 ──────────────────────────────────────────
+rule_files:
+  - "alert.rules.yml"
+
+# ─── 告警管理器 ────────────────────────────────────────────
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - "alertmanager:9093"
+
+# ─── 采集配置 ──────────────────────────────────────────────
+scrape_configs:
+
+  # Prometheus 自身指标
+  - job_name: "prometheus"
+    honor_labels: true
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # Node Exporter — 主机级别指标
+  - job_name: "node"
+    scrape_interval: 10s
+    honor_labels: true
+    static_configs:
+      - targets: ["node-exporter:9100"]
+        labels:
+          group: "infrastructure"
+          exporter: "node"
+
+  # cAdvisor — 容器级别指标
+  - job_name: "cadvisor"
+    scrape_interval: 15s
+    honor_labels: true
+    static_configs:
+      - targets: ["cadvisor:8080"]
+        labels:
+          group: "containers"
+          exporter: "cadvisor"
+  # MySQL Exporter 
+  - job_name: "mysql"
+    scrape_interval: 30s
+    scrape_timeout: 20s
+    honor_labels: true
+    static_configs:
+      - targets: ["mysql-exporter:9104"]
+        labels:
+          group: "database"
+          exporter: "mysql"
+
+  # Redis Exporter 
+  - job_name: "redis"
+    scrape_interval: 30s
+    scrape_timeout: 20s
+    honor_labels: true
+    static_configs:
+      - targets: ["redis-exporter:9121"]
+        labels:
+          group: "cache"
+          exporter: "redis"

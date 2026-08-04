@@ -1,0 +1,43 @@
+global:
+  resolve_timeout: 5m
+
+# ── Routing ──
+# Critical → repeat every 1h
+# Warning  → repeat every 4h (inherited from parent)
+# Info     → repeat every 8h
+route:
+  receiver: 'feishu-webhook'
+  group_by: ['alertname', 'severity', 'job']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - match:
+        severity: critical
+      receiver: 'feishu-webhook'
+      repeat_interval: 1h
+    - match:
+        severity: info
+      receiver: 'feishu-webhook'
+      repeat_interval: 8h
+
+# ── Inhibitions ──
+# Suppress warning/info alerts when a critical alert for the same job is already firing.
+inhibit_rules:
+  - source_match:
+      severity: critical
+    target_match:
+      severity: warning
+    equal: ['alertname', 'job']
+  - source_match:
+      severity: critical
+    target_match:
+      severity: info
+    equal: ['alertname', 'job']
+
+# ── Receivers ──
+receivers:
+  - name: 'feishu-webhook'
+    webhook_configs:
+      - url: '${FEISHU_ADAPTER_URL}'
+        send_resolved: true
