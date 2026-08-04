@@ -1,4 +1,4 @@
-﻿# 基于 Prometheus 的全栈监控告警平台
+# 基于 Prometheus 的全栈监控告警平台
 
 一个 Docker Compose 编排的全栈监控解决方案，集成了指标采集、多维告警、可视化分析、自动化故障自愈和压力测试能力。
 
@@ -76,8 +76,8 @@
 ### 1. 克隆项目
 
 ```bash
-git clone <your-repo-url>
-cd 基于Prometheus的全栈监控告警平台
+git clone https://github.com/foored-hash/repository.git
+cd repository
 ```
 
 ### 2. 配置环境变量
@@ -131,7 +131,7 @@ docker compose ps
 
 ```
 ├── docker-compose.yml          # Docker Compose 编排 (核心)
-├── .env.example                # 环境变量示例 
+├── .env.example                # 环境变量示例
 ├── prometheus/
 │   ├── prometheus.yml          # Prometheus 采集配置
 │   └── alert.rules.yml         # 多维告警规则 (主机/容器/服务/数据库)
@@ -153,7 +153,7 @@ docker compose ps
 │   ├── Dockerfile              # 自愈服务容器化
 │   ├── auto_heal.py            # 自愈引擎 (Python)
 │   ├── webhook_server.py       # Webhook 接收器 + 飞书消息中间件
-│   ├── requirements.txt       # Python 依赖
+│   ├── requirements.txt        # Python 依赖
 │   └── generate_dashboards.py  # 仪表盘生成脚本
 ├── mysql/
 │   └── init.sql                # MySQL 初始化脚本 (授权)
