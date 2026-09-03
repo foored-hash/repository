@@ -110,6 +110,13 @@ REDIS_PASSWORD=your-redis-password
 > user=exporter
 > password=your-mysql-exporter-password
 > ```
+>
+> 首次启动后需手动为 exporter 用户补充全局监控权限（否则部分指标无法采集）：
+>
+> ```bash
+> docker exec -it mysql mysql -uroot -p"${MYSQL_ROOT_PASSWORD}" \
+>   -e "GRANT PROCESS, REPLICATION CLIENT, SELECT ON *.* TO 'exporter'@'%'; FLUSH PRIVILEGES;"
+> ```
 
 ### 3. 启动所有服务
 
@@ -165,8 +172,6 @@ docker compose ps
 │   ├── webhook_server.py       # Webhook 接收器 + 飞书消息中间件
 │   ├── requirements.txt        # Python 依赖
 │   └── generate_dashboards.py  # 仪表盘生成脚本
-├── mysql/
-│   └── init.sql                # MySQL 初始化脚本 (授权)
 ├── mysql-exporter/
 │   └── .my.cnf                 # Exporter 认证配置 (v0.15.0+ 必需, 已 gitignore)
 ├── jmeter/
