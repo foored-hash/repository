@@ -173,13 +173,15 @@ services:
 
   # ─── MySQL Exporter ──────────────────────────────────────
   mysql-exporter:
-    image: prom/mysqld-exporter:v0.12.0
+    image: prom/mysqld-exporter:v0.19.0
     container_name: mysql-exporter
     restart: unless-stopped
     ports:
       - "${MYSQL_EXPORTER_PORT}:9104"
-    environment:
-      DATA_SOURCE_NAME: "${MYSQL_USER}:${MYSQL_PASSWORD}@tcp(mysql:3306)/${MYSQL_DATABASE}"
+    volumes:
+      - ./mysql-exporter/.my.cnf:/etc/mysql/.my.cnf:ro
+    command:
+      - "--config.my-cnf=/etc/mysql/.my.cnf"
     depends_on:
       mysql:
         condition: service_healthy

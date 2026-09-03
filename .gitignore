@@ -1,4 +1,5 @@
 .env
+mysql-exporter/.my.cnf
 *.log
 auto-heal-history.json
 

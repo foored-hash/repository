@@ -55,7 +55,7 @@
 | **cAdvisor** | 容器级别指标采集 | v0.49.1 |
 | **Nginx** | 反向代理与统一入口 | 1.27-alpine |
 | **MySQL** | 内部数据库服务 | 8.0.36 |
-| **MySQL Exporter** | MySQL 数据库指标采集 | v0.12.0 |
+| **MySQL Exporter** | MySQL 数据库指标采集 | v0.19.0 |
 | **Redis** | 内部缓存服务 | 7.2.4-alpine |
 | **Redis Exporter** | Redis 缓存指标采集 | v1.60.0 |
 | **Python** | 自愈脚本与 Webhook 中间件 | 3.12 |
@@ -100,6 +100,16 @@ MYSQL_PASSWORD=your-mysql-exporter-password
 # Redis 密码
 REDIS_PASSWORD=your-redis-password
 ```
+
+> **重要**：MySQL Exporter v0.15.0 起不再支持 `DATA_SOURCE_NAME` 环境变量，改为通过 `mysql-exporter/.my.cnf` 配置文件认证（该文件已加入 `.gitignore`，不会上传）。请编辑该文件，将 `user` / `password` 与 `.env` 中的 `MYSQL_USER` / `MYSQL_PASSWORD` 保持一致：
+>
+> ```ini
+> [client]
+> host=mysql
+> port=3306
+> user=exporter
+> password=your-mysql-exporter-password
+> ```
 
 ### 3. 启动所有服务
 
@@ -157,6 +167,8 @@ docker compose ps
 │   └── generate_dashboards.py  # 仪表盘生成脚本
 ├── mysql/
 │   └── init.sql                # MySQL 初始化脚本 (授权)
+├── mysql-exporter/
+│   └── .my.cnf                 # Exporter 认证配置 (v0.15.0+ 必需, 已 gitignore)
 ├── jmeter/
 │   └── stress-test.jmx         # JMeter 压测计划
 └── README.md                   # 本文档
