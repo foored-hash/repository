@@ -25,6 +25,7 @@ scrape_configs:
   # Prometheus 自身指标
   - job_name: "prometheus"
     honor_labels: true
+    metrics_path: '/prometheus/metrics'
     static_configs:
       - targets: ["localhost:9090"]
 
